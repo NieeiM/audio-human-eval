@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Evaluation Experiment Platform</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/main.css') }}" rel="stylesheet">
+    <style>
+        body {
+            background:
+                radial-gradient(circle at top left, rgba(13, 110, 253, 0.08), transparent 32%),
+                linear-gradient(180deg, #f4f7fb 0%, #eef2f7 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #243246;
+        }
+
+        .shell-card {
+            border: 0;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 18px 48px rgba(36, 50, 70, 0.12);
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+        }
+
+        .shell-header {
+            padding: 2rem;
+            background: linear-gradient(135deg, #17324d 0%, #245a84 100%);
+            color: #fff;
+        }
+
+        .shell-header h1 {
+            margin: 0 0 0.5rem;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .shell-header p {
+            margin: 0;
+            color: rgba(255, 255, 255, 0.84);
+        }
+
+        .language-switcher {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.5rem;
+        }
+
+        .language-switcher-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.72);
+        }
+
+        .shell-body {
+            padding: 2rem;
+        }
+
+        .experiment-list-item {
+            border: 1px solid rgba(36, 50, 70, 0.12);
+            border-radius: 18px;
+            padding: 1rem 1.25rem;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+            background: #fff;
+        }
+
+        .experiment-list-item:hover {
+            transform: translateY(-2px);
+            border-color: rgba(36, 90, 132, 0.45);
+            box-shadow: 0 12px 28px rgba(36, 50, 70, 0.12);
+            color: inherit;
+        }
+
+        .experiment-list-item h5 {
+            margin: 0 0 0.35rem;
+            font-size: 1.08rem;
+            font-weight: 700;
+        }
+
+        .detail-panel {
+            border: 1px solid rgba(36, 50, 70, 0.09);
+            border-radius: 20px;
+            padding: 1.25rem;
+            background: linear-gradient(180deg, #ffffff 0%, #f7f9fc 100%);
+            margin-bottom: 1rem;
+        }
+
+        .detail-panel h5 {
+            font-size: 1.02rem;
+            font-weight: 700;
+            margin-bottom: 0.8rem;
+        }
+
+        .detail-panel ul {
+            margin-bottom: 0;
+            padding-left: 1.1rem;
+        }
+
+        .detail-panel li + li {
+            margin-top: 0.45rem;
+        }
+
+        .tag-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 0.9rem;
+        }
+
+        .tag-card {
+            border-radius: 16px;
+            padding: 1rem;
+            background: #f8fafc;
+            border: 1px solid rgba(36, 50, 70, 0.08);
+        }
+
+        .tag-token {
+            display: inline-block;
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 0.55rem;
+            color: #16324a;
+            background: #d5e8ff;
+        }
+
+        .metric-note {
+            border-radius: 16px;
+            padding: 1rem 1.1rem;
+            background: #fff4df;
+            border: 1px solid rgba(188, 136, 22, 0.22);
+        }
+
+        .metric-note h6 {
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .metric-note p {
+            margin: 0;
+            color: #5d4820;
+        }
+
+        .score-example-list {
+            display: grid;
+            gap: 0.55rem;
+        }
+
+        .score-example-row {
+            display: flex;
+            gap: 0.65rem;
+            align-items: flex-start;
+            color: #5d4820;
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+
+        .score-example-value {
+            min-width: 1.2rem;
+            font-weight: 700;
+            color: #8a5c08;
+        }
+
+        .form-shell {
+            border: 1px solid rgba(36, 50, 70, 0.09);
+            border-radius: 20px;
+            padding: 1.25rem;
+            background: #fff;
+        }
+
+        .admin-link {
+            color: #5d7187;
+            text-decoration: none;
+        }
+
+        .admin-link:hover {
+            color: #245a84;
+        }
+
+        .reality-emphasis {
+            display: inline-block;
+            padding: 0.05rem 0.55rem;
+            margin: 0 0.1rem;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #8b0000 0%, #d62828 100%);
+            color: #fff;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            box-shadow: 0 6px 16px rgba(139, 0, 0, 0.22);
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-xl-10 col-lg-11">
+                <div class="shell-card">
+                    <div class="shell-header">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+                            <div>
+                                <h1>Audio Evaluation Experiment Platform</h1>
+                                <p>Online subjective evaluation for multi-system audio generation experiments.</p>
+                            </div>
+                            <form method="post" action="{{ url_for('main.set_ui_language') }}" class="language-switcher">
+                                <div class="language-switcher-label">Answer UI Language</div>
+                                <input type="hidden" name="next_url" value="{{ request.path }}">
+                                <div class="btn-group btn-group-sm" role="group" aria-label="Answer UI Language">
+                                    <button type="submit"
+                                            name="language"
+                                            value="zh"
+                                            class="btn {% if ui_language == 'zh' %}btn-light{% else %}btn-outline-light{% endif %}">
+                                        中文
+                                    </button>
+                                    <button type="submit"
+                                            name="language"
+                                            value="en"
+                                            class="btn {% if ui_language == 'en' %}btn-light{% else %}btn-outline-light{% endif %}">
+                                        English
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="shell-body">
+                        {% if not selected_experiment %}
+                            <h4 class="mb-3">Select an experiment</h4>
+                            {% if experiments %}
+                                <div class="row g-3">
+                                    {% for experiment in experiments %}
+                                    {% set meta = experiment_details.get(experiment, {}) %}
+                                    <div class="col-md-6">
+                                        <a href="{{ url_for('main.experiment_verification', experiment_name=experiment) }}" class="experiment-list-item">
+                                            <h5>{{ meta.display_name or experiment }}</h5>
+                                            <p class="mb-0 text-muted">
+                                                {% if meta.is_subject_pool %}
+                                                Subject-specific grouped listening test
+                                                {% else %}
+                                                Click to enter experiment
+                                                {% endif %}
+                                            </p>
+                                        </a>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="alert alert-warning mb-0">
+                                    <h5 class="mb-2">No experiments available</h5>
+                                    <p class="mb-0">Please contact the administrator to configure experiments.</p>
+                                </div>
+                            {% endif %}
+                        {% else %}
+                            {% set meta = selected_experiment_meta or {} %}
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+                                <div>
+                                    <h3 class="mb-1">{{ meta.verification_title or meta.display_name or selected_experiment }}</h3>
+                                    <p class="text-muted mb-0">请先阅读下面的任务说明，再开始实验。</p>
+                                </div>
+                                <a href="{{ url_for('main.welcome') }}" class="btn btn-outline-secondary">Back</a>
+                            </div>
+
+                            {% if meta.is_subject_pool %}
+                                {% if meta.welcome_sections %}
+                                <div class="detail-panel">
+                                    <h5>任务说明 / Instructions</h5>
+                                    <div class="row g-3">
+                                        {% for section in meta.welcome_sections %}
+                                        <div class="col-md-4">
+                                            <div class="tag-card h-100">
+                                                <h6 class="mb-2">{{ section.title }}</h6>
+                                                <p class="mb-0 text-muted">{{ section.body }}</p>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% endif %}
+
+                                <div class="detail-panel">
+                                    <h5>Prompt Tags</h5>
+                                    <div class="tag-grid">
+                                        {% for tag_key, tag_def in meta.tag_definitions.items() %}
+                                        <div class="tag-card">
+                                            <div class="tag-token">&lt;|{{ tag_key }}|&gt;</div>
+                                            <div class="fw-bold">{{ tag_def.label_zh }} / {{ tag_def.label_en }}</div>
+                                            <div class="small text-muted mt-2">{{ tag_def.description_zh }}</div>
+                                            <div class="small text-muted mt-1">{{ tag_def.description_en }}</div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+
+                                <div class="alert alert-warning border-0 shadow-sm">
+                                    <strong>重要提示：</strong> 中文翻译仅作为辅助参考。如果中文 prompt 与英文 prompt 存在不一致，请始终以英文 prompt 为准。
+                                </div>
+
+                                <div class="alert alert-danger border-0 shadow-sm">
+                                    <strong>核心评分原则：</strong> 本次评测的音频生成系统的核心目标是生成如同真实世界录制的具有丰富声学信息的音频场景。请务必将“<span class="reality-emphasis">真实感</span>”作为核心考量，给予听感逼真、自然度高的音频更高的分数。
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    {% for metric_name, metric_def in selected_experiment_metrics.items() %}
+                                    <div class="col-md-6">
+                                        <div class="metric-note h-100">
+                                            <h6>{{ metric_name }}</h6>
+                                            <p class="mb-3">{{ metric_def.question_description }}</p>
+                                            <div class="small text-muted fw-bold mb-2">评分说明</div>
+                                            <div class="score-example-list">
+                                                {% for score, description in metric_def.score_examples.items() %}
+                                                <div class="score-example-row">
+                                                    <span class="score-example-value">{{ score }}</span>
+                                                    <span>{{ description }}</span>
+                                                </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            {% with messages = get_flashed_messages() %}
+                            {% if messages %}
+                            {% for message in messages %}
+                            <div class="alert alert-danger">{{ message }}</div>
+                            {% endfor %}
+                            {% endif %}
+                            {% endwith %}
+
+                            <div class="form-shell">
+                                <form method="post" action="{{ url_for('main.start_experiment', experiment_name=selected_experiment) }}" id="startForm">
+                                    <div class="mb-3">
+                                        <label for="participantId" class="form-label fw-bold">Participant ID</label>
+                                        <input type="text" class="form-control" id="participantId" name="participant_id"
+                                               placeholder="Enter your assigned ID (e.g. sub001)" required
+                                               autocomplete="off">
+                                        <div class="form-text">Enter the ID assigned to you by the experimenter.</div>
+                                    </div>
+
+                                    <div id="progressInfo" style="display:none;" class="mb-3"></div>
+
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <button type="submit" id="startBtn" class="btn btn-primary">Start / Resume</button>
+                                        <button type="button" id="restartBtn" class="btn btn-outline-danger" style="display:none;"
+                                                onclick="confirmRestart()">Restart (discard progress)</button>
+                                        <a href="{{ url_for('main.welcome') }}" class="btn btn-outline-secondary">Cancel</a>
+                                    </div>
+                                </form>
+
+                                <form method="post" action="{{ url_for('main.restart_experiment', experiment_name=selected_experiment) }}" id="restartForm" style="display:none;">
+                                    <input type="hidden" name="participant_id" id="restartParticipantId">
+                                </form>
+                            </div>
+
+                            <script>
+                            (function() {
+                                var pidInput = document.getElementById('participantId');
+                                var progressInfo = document.getElementById('progressInfo');
+                                var startBtn = document.getElementById('startBtn');
+                                var restartBtn = document.getElementById('restartBtn');
+                                var experimentName = '{{ selected_experiment }}';
+                                var debounceTimer = null;
+
+                                pidInput.addEventListener('input', function() {
+                                    clearTimeout(debounceTimer);
+                                    var pid = this.value.trim();
+                                    if (!pid) {
+                                        progressInfo.style.display = 'none';
+                                        restartBtn.style.display = 'none';
+                                        startBtn.textContent = 'Start / Resume';
+                                        return;
+                                    }
+                                    debounceTimer = setTimeout(function() { checkProgress(pid); }, 400);
+                                });
+
+                                function checkProgress(pid) {
+                                    fetch('/experiment/' + experimentName + '/check_progress?participant_id=' + encodeURIComponent(pid))
+                                    .then(function(r) { return r.json(); })
+                                    .then(function(data) {
+                                        if (data.error) {
+                                            if (data.valid_id === false) {
+                                                progressInfo.innerHTML = '<div class="alert alert-danger mb-0">Invalid ID. Please check with the experimenter.</div>';
+                                                progressInfo.style.display = 'block';
+                                                startBtn.disabled = true;
+                                            } else {
+                                                progressInfo.style.display = 'none';
+                                                startBtn.disabled = false;
+                                            }
+                                            restartBtn.style.display = 'none';
+                                            return;
+                                        }
+
+                                        startBtn.disabled = false;
+
+                                        if (data.is_completed) {
+                                            progressInfo.innerHTML = '<div class="alert alert-success mb-0">You have already completed this experiment. Thank you!</div>';
+                                            progressInfo.style.display = 'block';
+                                            startBtn.disabled = true;
+                                            restartBtn.style.display = 'none';
+                                        } else if (data.exists) {
+                                            var lastTime = data.last_answer_time ? new Date(data.last_answer_time).toLocaleString() : 'N/A';
+                                            progressInfo.innerHTML =
+                                                '<div class="alert alert-info mb-0">' +
+                                                '<strong>Previous progress found:</strong><br>' +
+                                                'Completed: ' + data.completed_count + ' / ' + data.total_questions + ' questions<br>' +
+                                                'Last active: ' + lastTime +
+                                                '</div>';
+                                            progressInfo.style.display = 'block';
+                                            startBtn.textContent = 'Resume';
+                                            restartBtn.style.display = 'inline-block';
+                                        } else {
+                                            progressInfo.style.display = 'none';
+                                            startBtn.textContent = 'Start Experiment';
+                                            restartBtn.style.display = 'none';
+                                        }
+                                    })
+                                    .catch(function(err) {
+                                        console.error('Progress check failed:', err);
+                                        progressInfo.style.display = 'none';
+                                        startBtn.disabled = false;
+                                    });
+                                }
+
+                                window.confirmRestart = function() {
+                                    var pid = pidInput.value.trim();
+                                    if (!pid) return;
+                                    if (confirm('Are you sure you want to restart? All previous answers will be archived and you will start from the beginning.')) {
+                                        document.getElementById('restartParticipantId').value = pid;
+                                        document.getElementById('restartForm').submit();
+                                    }
+                                };
+                            })();
+                            </script>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('admin.login') }}" class="admin-link">Admin Login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

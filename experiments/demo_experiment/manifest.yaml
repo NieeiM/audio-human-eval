@@ -1,0 +1,70 @@
+samples:
+  - sample_id: "demo_01"
+    task_type: "mos"
+    show_prompt: true
+    prompt: "A dog barking in a park"
+    show_gt_audio: false
+    metrics: ["MOS"]
+    systems:
+      - system_id: "system_a"
+        system_name: "System A"
+        audio_path: "audio/system_a/sample_01.wav"
+      - system_id: "system_b"
+        system_name: "System B"
+        audio_path: "audio/system_b/sample_01.wav"
+
+  - sample_id: "demo_02"
+    task_type: "mos"
+    show_prompt: true
+    prompt: "Rain falling on a tin roof"
+    show_gt_audio: false
+    metrics: ["MOS"]
+    systems:
+      - system_id: "system_a"
+        system_name: "System A"
+        audio_path: "audio/system_a/sample_02.wav"
+      - system_id: "system_b"
+        system_name: "System B"
+        audio_path: "audio/system_b/sample_02.wav"
+
+  - sample_id: "demo_03"
+    task_type: "mos"
+    show_prompt: true
+    prompt: "A person speaking in a quiet room"
+    show_gt_audio: false
+    metrics: ["MOS"]
+    systems:
+      - system_id: "system_a"
+        system_name: "System A"
+        audio_path: "audio/system_a/sample_03.wav"
+      - system_id: "system_b"
+        system_name: "System B"
+        audio_path: "audio/system_b/sample_03.wav"
+
+  - sample_id: "demo_04"
+    task_type: "mos"
+    show_prompt: true
+    prompt: "Birds chirping at dawn"
+    show_gt_audio: false
+    metrics: ["MOS"]
+    systems:
+      - system_id: "system_a"
+        system_name: "System A"
+        audio_path: "audio/system_a/sample_04.wav"
+      - system_id: "system_b"
+        system_name: "System B"
+        audio_path: "audio/system_b/sample_04.wav"
+
+  - sample_id: "demo_05"
+    task_type: "mos"
+    show_prompt: true
+    prompt: "Traffic noise on a busy street"
+    show_gt_audio: false
+    metrics: ["MOS"]
+    systems:
+      - system_id: "system_a"
+        system_name: "System A"
+        audio_path: "audio/system_a/sample_05.wav"
+      - system_id: "system_b"
+        system_name: "System B"
+        audio_path: "audio/system_b/sample_05.wav"

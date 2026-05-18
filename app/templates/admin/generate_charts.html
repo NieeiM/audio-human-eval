@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate Charts - Audio Evaluation Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/main.css') }}" rel="stylesheet">
+    <style>
+        .progress-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .status-text {
+            min-height: 60px;
+        }
+        .chart-icon {
+            font-size: 4rem;
+            color: #0d6efd;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container-fluid">
+            <span class="navbar-brand">Audio Evaluation Admin Dashboard</span>
+            <a href="{{ url_for('admin.logout') }}" class="btn btn-outline-light btn-sm">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header text-center">
+                        <h4 class="mb-0">
+                            <i class="bi bi-bar-chart chart-icon d-block mb-3"></i>
+                            Prepare Analysis Charts
+                        </h4>
+                    </div>
+                    <div class="card-body text-center">
+                        <div class="progress-container">
+                            <div class="status-text mb-4">
+                                <p class="lead" id="status-message">Checking chart status...</p>
+                                <small class="text-muted" id="status-detail"></small>
+                            </div>
+                            
+                            <div class="progress mb-4" style="height: 25px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                     role="progressbar" style="width: 0%" id="progress-bar">
+                                    <span id="progress-text">0%</span>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-primary btn-lg" id="start-generation" style="display: none;">
+                                    <i class="bi bi-play-circle me-2"></i>
+                                    Start Generating Charts
+                                </button>
+                                <button class="btn btn-success btn-lg" id="continue-dashboard" style="display: none;">
+                                    <i class="bi bi-arrow-right-circle me-2"></i>
+                                    Enter Admin Dashboard
+                                </button>
+                                <button class="btn btn-outline-secondary" id="refresh-status" style="display: none;">
+                                    <i class="bi bi-arrow-clockwise me-2"></i>
+                                    Refresh Status
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let isGenerating = false;
+
+        // DOM elements
+        const statusMessage = document.getElementById('status-message');
+        const statusDetail = document.getElementById('status-detail');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const startBtn = document.getElementById('start-generation');
+        const continueBtn = document.getElementById('continue-dashboard');
+        const refreshBtn = document.getElementById('refresh-status');
+
+        // Check initial status
+        checkProgress();
+
+        // Event listeners
+        startBtn.addEventListener('click', startGeneration);
+        continueBtn.addEventListener('click', () => {
+            window.location.href = '{{ url_for("admin.dashboard") }}';
+        });
+        refreshBtn.addEventListener('click', checkProgress);
+
+        function checkProgress() {
+            fetch('/admin/api/chart_progress')
+                .then(response => response.json())
+                .then(data => {
+                    updateProgress(data);
+                })
+                .catch(error => {
+                    console.error('Error checking progress:', error);
+                    showError('Failed to check status, please refresh the page and try again');
+                });
+        }
+
+        function updateProgress(data) {
+            const progress = Math.round(data.progress || 0);
+            
+            progressBar.style.width = progress + '%';
+            progressText.textContent = progress + '%';
+            
+            if (data.completed) {
+                statusMessage.textContent = 'All charts are ready!';
+                statusDetail.textContent = `Total ${data.total_charts} charts cached`;
+                
+                progressBar.classList.remove('progress-bar-animated', 'progress-bar-striped');
+                progressBar.classList.add('bg-success');
+                
+                startBtn.style.display = 'none';
+                continueBtn.style.display = 'block';
+                refreshBtn.style.display = 'none';
+                
+                isGenerating = false;
+            } else if (isGenerating) {
+                statusMessage.textContent = 'Generating charts...';
+                statusDetail.textContent = `${data.cached_charts} / ${data.total_charts} charts completed`;
+                
+                startBtn.style.display = 'none';
+                continueBtn.style.display = 'none';
+                refreshBtn.style.display = 'none';
+                
+                // Continue checking progress
+                setTimeout(checkProgress, 2000);
+            } else {
+                statusMessage.textContent = 'Analysis charts need to be generated';
+                statusDetail.textContent = `Need to generate ${data.total_charts} charts, ${data.cached_charts} already cached`;
+                
+                startBtn.style.display = 'block';
+                continueBtn.style.display = 'none';
+                refreshBtn.style.display = 'block';
+            }
+        }
+
+        function startGeneration() {
+            if (isGenerating) return;
+            
+            isGenerating = true;
+            statusMessage.textContent = 'Generating charts...';
+            statusDetail.textContent = 'Please wait, this may take a few minutes';
+            
+            startBtn.style.display = 'none';
+            refreshBtn.style.display = 'none';
+            
+            fetch('/admin/api/generate_charts', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    statusMessage.textContent = 'Chart generation completed!';
+                    statusDetail.textContent = `Successfully generated ${data.generated_charts} / ${data.total_charts} charts`;
+                    
+                    progressBar.style.width = '100%';
+                    progressText.textContent = '100%';
+                    progressBar.classList.remove('progress-bar-animated', 'progress-bar-striped');
+                    progressBar.classList.add('bg-success');
+                    
+                    continueBtn.style.display = 'block';
+                } else {
+                    showError('Error occurred during chart generation', data.errors);
+                }
+                isGenerating = false;
+            })
+            .catch(error => {
+                console.error('Error generating charts:', error);
+                showError('Chart generation failed, please try again');
+                isGenerating = false;
+            });
+            
+            // Start progress monitoring
+            setTimeout(checkProgress, 2000);
+        }
+
+        function showError(message, errors = []) {
+            statusMessage.textContent = message;
+            
+            let detail = '';
+            if (errors && errors.length > 0) {
+                detail = 'Error details: ' + errors.slice(0, 3).join('; ');
+                if (errors.length > 3) {
+                    detail += '...';
+                }
+            }
+            statusDetail.textContent = detail;
+            
+            progressBar.classList.remove('progress-bar-animated', 'progress-bar-striped', 'bg-success');
+            progressBar.classList.add('bg-danger');
+            
+            startBtn.style.display = 'block';
+            continueBtn.style.display = 'none';
+            refreshBtn.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

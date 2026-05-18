@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="{{ 'zh-CN' if ui_language == 'zh' else 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ ui_text.page_title }} - {{ current_index }}</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/beaqlejs-style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <div class="beaqlejs-container">
+        <div class="beaqlejs-header">
+            <h1 class="beaqlejs-title">
+                {% if question.ui_mode in ('mecat_subject_pool', 'tagged_content') %}
+                {{ ui_text.subject_pool_main_title }}
+                {% else %}
+                {{ ui_text.default_main_title }}
+                {% endif %}
+            </h1>
+        </div>
+
+        <div class="beaqlejs-participant-bar" style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 1rem;background:#f0f4f8;font-size:0.85rem;color:#495057;">
+            <div>
+                <span class="badge bg-secondary">ID: {{ participant_id }}</span>
+                {% if subject_id and subject_id != participant_id %}
+                <span class="badge bg-info text-dark">Subject: {{ subject_id }}</span>
+                {% endif %}
+            </div>
+            <div>
+                {{ current_index }} / {{ total_questions }}
+            </div>
+        </div>
+
+        <div class="beaqlejs-progress">
+            <div class="beaqlejs-progress-bar" style="width: {{ (current_index / total_questions * 100) | round(1) }}%"></div>
+        </div>
+
+        <div class="beaqlejs-test-panel">
+            <div class="beaqlejs-test-header">
+                <h2 class="beaqlejs-test-title">{{ test_title }}</h2>
+                {% if task_description %}
+                <p class="beaqlejs-header-subtitle">{{ task_description }}</p>
+                {% endif %}
+            </div>
+
+            <div class="beaqlejs-test-content">
+                {% if question.ui_mode in ('mecat_subject_pool', 'tagged_content') %}
+                {% if show_debug_metadata %}
+                <div class="beaqlejs-meta-row">
+                    <span class="beaqlejs-meta-pill">{{ ui_text.subject_label }} {{ question.subject_id }}</span>
+                    <span class="beaqlejs-meta-pill">{{ ui_text.category_label }} {{ question.category }}</span>
+                    <span class="beaqlejs-meta-pill">{{ ui_text.audio_label }} {{ question.audio_id }}</span>
+                </div>
+                {% endif %}
+
+                {% if subject_pool_ui.notice_html %}
+                <div class="alert alert-warning border-0 shadow-sm mb-4">{{ subject_pool_ui.notice_html|safe }}</div>
+                {% endif %}
+
+                <div class="alert alert-danger border-0 shadow-sm mb-4">{{ subject_pool_ui.principle_html|safe }}</div>
+
+                {% if ui_language == 'zh' %}
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-6">
+                        <div class="beaqlejs-prompt-card beaqlejs-prompt-card-en">
+                            <div class="beaqlejs-prompt-card-header">
+                                <h3>{{ subject_pool_ui.prompt_card_title_en }}</h3>
+                            </div>
+                            <div class="beaqlejs-prompt-card-body">
+                                {% for section in content_sections_en %}
+                                <div class="beaqlejs-tag-row">
+                                    <div class="beaqlejs-tag-badge tag-{{ section.key }}">{{ section.label_en }}</div>
+                                    <div class="beaqlejs-tag-content">{{ section.value or subject_pool_ui.empty_prompt_value }}</div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="beaqlejs-prompt-card beaqlejs-prompt-card-zh">
+                            <div class="beaqlejs-prompt-card-header">
+                                <h3>{{ subject_pool_ui.prompt_card_title_zh }}</h3>
+                            </div>
+                            <div class="beaqlejs-prompt-card-body">
+                                {% for section in content_sections_zh %}
+                                <div class="beaqlejs-tag-row">
+                                    <div class="beaqlejs-tag-badge tag-{{ section.key }}">{{ section.label_zh }}</div>
+                                    <div class="beaqlejs-tag-content">{{ section.value or subject_pool_ui.empty_prompt_value }}</div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="row g-4 mb-4">
+                    <div class="col-12">
+                        <div class="beaqlejs-prompt-card beaqlejs-prompt-card-en">
+                            <div class="beaqlejs-prompt-card-header">
+                                <h3>{{ subject_pool_ui.prompt_card_title_en }}</h3>
+                            </div>
+                            <div class="beaqlejs-prompt-card-body">
+                                {% for section in prompt_sections %}
+                                <div class="beaqlejs-tag-row">
+                                    <div class="beaqlejs-tag-badge tag-{{ section.key }}">{{ section.display_label }}</div>
+                                    <div class="beaqlejs-tag-content">{{ section.value or subject_pool_ui.empty_prompt_value }}</div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <form id="scoringForm">
+                    <div class="row g-4">
+                        {% for system in question.systems %}
+                        <div class="col-lg-4">
+                            <div class="beaqlejs-system-card">
+                                <div class="beaqlejs-system-card-header">
+                                    <div>
+                                        <h3>{{ system.system_name }}</h3>
+                                        <p>Listen first, then score OVL and REL.</p>
+                                    </div>
+                                </div>
+
+                                <div class="beaqlejs-system-card-body">
+                                    <div class="beaqlejs-audio-player beaqlejs-audio-player-card">
+                                        <audio id="system_{{ system.system_id }}" controls preload="none">
+                                            <source src="{% if system.audio_path.startswith('/') %}{{ system.audio_path }}{% else %}/experiments/{{ experiment_name }}/{{ system.audio_path|urlencode }}{% endif %}">
+                                            {{ ui_text.audio_not_supported }}
+                                        </audio>
+                                    </div>
+
+                                    {% for metric_name, metric_def in metrics.items() %}
+                                    <div class="beaqlejs-inline-metric">
+                                        <div class="beaqlejs-inline-metric-header">
+                                            <div>
+                                                <div class="beaqlejs-inline-metric-name">{{ metric_name }}</div>
+                                                <div class="beaqlejs-inline-metric-desc">{{ metric_def.question_description }}</div>
+                                            </div>
+                                            <div class="beaqlejs-slider-value" id="value_{{ metric_name }}_{{ system.system_id }}">
+                                                {% if previous_answers and system.system_id in previous_answers and metric_name in previous_answers[system.system_id] %}{{ previous_answers[system.system_id][metric_name] }}{% else %}3{% endif %}
+                                            </div>
+                                        </div>
+
+                                        <div class="beaqlejs-slider-container">
+                                            <input type="range"
+                                                   class="beaqlejs-slider"
+                                                   id="slider_{{ metric_name }}_{{ system.system_id }}"
+                                                   name="score_{{ metric_name }}_{{ system.system_id }}"
+                                                   min="{{ metric_def.score_range[0] }}"
+                                                   max="{{ metric_def.score_range[1] }}"
+                                                   value="{% if previous_answers and system.system_id in previous_answers and metric_name in previous_answers[system.system_id] %}{{ previous_answers[system.system_id][metric_name] }}{% else %}3{% endif %}"
+                                                   step="1"
+                                                   required>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </form>
+
+                <div class="row g-4 mt-4">
+                    {% for metric_name, metric_def in metrics.items() %}
+                    <div class="col-lg-6">
+                        <div class="beaqlejs-metric-note">
+                            <h3>{{ metric_name }}</h3>
+                            <p>{{ metric_def.question_description }}</p>
+                            <div class="beaqlejs-score-guide">
+                                {% if ui_language == 'zh' %}
+                                <div class="small text-muted fw-bold mb-2">{{ subject_pool_ui.score_guide_title }}</div>
+                                {% endif %}
+                                {% for score, description in metric_def.score_examples.items() %}
+                                <div class="beaqlejs-score-guide-item">
+                                    <span class="beaqlejs-score-guide-value">{{ score }}</span>
+                                    <span>{{ description }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                {% if question.show_prompt and question.prompt and not (question.prompt.endswith('.mp4') or question.prompt.endswith('.avi') or question.prompt.endswith('.mov') or question.prompt.endswith('.wav') or question.prompt.endswith('.mp3') or question.prompt.endswith('.flac')) %}
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 0.375rem; margin-bottom: 20px; border-left: 4px solid #0d6efd;">
+                    <h6 style="margin: 0 0 10px 0; color: #495057; font-weight: 500;">{{ ui_text.text_content_label }}:</h6>
+                    <p style="margin: 0; color: #6c757d;">{{ question.prompt }}</p>
+                </div>
+                {% endif %}
+
+                <div class="beaqlejs-audio-items">
+                    {% if question.show_gt_audio and question.gt_audio_path %}
+                    <div class="beaqlejs-audio-item">
+                        <div class="beaqlejs-audio-label">{{ ui_text.reference_label }}</div>
+                        <div class="beaqlejs-audio-controls">
+                            <button class="beaqlejs-play-btn" onclick="playAudio('gt_audio')" type="button">{{ ui_text.play }}</button>
+                            <button class="beaqlejs-stop-btn" onclick="stopAllAudio()" type="button">{{ ui_text.stop }}</button>
+                        </div>
+
+                        {% if question.task_type == 'v2a' and question.prompt and question.prompt.endswith('.mp4') %}
+                        <div class="beaqlejs-video-player">
+                            <video id="gt_video" controls>
+                                <source src="{% if question.prompt.startswith('/') %}{{ question.prompt }}{% else %}/experiments/{{ experiment_name }}/{{ question.prompt|urlencode }}{% endif %}" type="video/mp4">
+                                {{ ui_text.video_not_supported }}
+                            </video>
+                        </div>
+                        {% else %}
+                        <div class="beaqlejs-audio-player">
+                            <audio id="gt_audio" controls>
+                                <source src="{% if question.gt_audio_path.startswith('/') %}{{ question.gt_audio_path }}{% else %}/experiments/{{ experiment_name }}/{{ question.gt_audio_path|urlencode }}{% endif %}" type="audio/wav">
+                                {{ ui_text.audio_not_supported }}
+                            </audio>
+                        </div>
+                        {% endif %}
+
+                        {% if mel_spectrograms.gt_audio_mel %}
+                        <div class="beaqlejs-spectrogram">
+                            <img src="data:image/png;base64,{{ mel_spectrograms.gt_audio_mel }}"
+                                 alt="{{ ui_text.reference_spectrogram_title }}"
+                                 onclick="openMelModal(this.src, '{{ ui_text.reference_spectrogram_title }}')">
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    {% if question.show_prompt and question.prompt and question.prompt.startswith('/static/') and (question.prompt.endswith('.wav') or question.prompt.endswith('.mp3') or question.prompt.endswith('.flac')) %}
+                    <div class="beaqlejs-audio-item">
+                        <div class="beaqlejs-audio-label">{{ ui_text.input_audio_label }}</div>
+                        <div class="beaqlejs-audio-controls">
+                            <button class="beaqlejs-play-btn" onclick="playAudio('input_audio')" type="button">{{ ui_text.play }}</button>
+                            <button class="beaqlejs-stop-btn" onclick="stopAllAudio()" type="button">{{ ui_text.stop }}</button>
+                        </div>
+                        <div class="beaqlejs-audio-player">
+                            <audio id="input_audio" controls>
+                                <source src="{% if question.prompt.startswith('/') %}{{ question.prompt }}{% else %}/experiments/{{ experiment_name }}/{{ question.prompt|urlencode }}{% endif %}" type="audio/wav">
+                                {{ ui_text.audio_not_supported }}
+                            </audio>
+                        </div>
+
+                        {% if mel_spectrograms.prompt_mel %}
+                        <div class="beaqlejs-spectrogram">
+                            <img src="data:image/png;base64,{{ mel_spectrograms.prompt_mel }}"
+                                 alt="{{ ui_text.input_spectrogram_title }}"
+                                 onclick="openMelModal(this.src, '{{ ui_text.input_spectrogram_title }}')">
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    {% for system in question.systems %}
+                    <div class="beaqlejs-audio-item">
+                        <div class="beaqlejs-audio-label">{{ system.display_name or system.system_name }}</div>
+                        <div class="beaqlejs-audio-controls">
+                            <button class="beaqlejs-play-btn" onclick="playAudio('system_{{ system.system_id }}')" type="button">{{ ui_text.play }}</button>
+                            <button class="beaqlejs-stop-btn" onclick="stopAllAudio()" type="button">{{ ui_text.stop }}</button>
+                        </div>
+
+                        {% if question.task_type == 'v2a' and composite_video_paths.get(system.system_id) %}
+                        <div class="beaqlejs-video-player">
+                            <video id="system_{{ system.system_id }}" controls>
+                                <source src="{{ composite_video_paths[system.system_id] }}" type="video/mp4">
+                                {{ ui_text.video_not_supported }}
+                            </video>
+                        </div>
+                        {% else %}
+                        <div class="beaqlejs-audio-player">
+                            <audio id="system_{{ system.system_id }}" controls>
+                                <source src="{% if system.audio_path.startswith('/') %}{{ system.audio_path }}{% else %}/experiments/{{ experiment_name }}/{{ system.audio_path|urlencode }}{% endif %}" type="audio/wav">
+                                {{ ui_text.audio_not_supported }}
+                            </audio>
+                        </div>
+                        {% endif %}
+
+                        {% if mel_spectrograms[system.system_id + '_mel'] %}
+                        <div class="beaqlejs-spectrogram">
+                            <img src="data:image/png;base64,{{ mel_spectrograms[system.system_id + '_mel'] }}"
+                                 alt="{{ system.display_name or system.system_name }} {{ ui_text.spectrogram }}"
+                                 onclick="openMelModal(this.src, '{{ system.display_name or system.system_name }} {{ ui_text.spectrogram }}')">
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <form id="scoringForm">
+                    <div class="beaqlejs-rating-section">
+                        {% for metric_name, metric_def in metrics.items() %}
+                        <div class="beaqlejs-metric-section">
+                            <h3 class="beaqlejs-metric-title">{{ metric_name }} - {{ metric_def.question_description }}</h3>
+                            <div class="beaqlejs-quality-scale">
+                                {% for score, description in metric_def.score_examples.items() %}
+                                <div class="beaqlejs-quality-label">{{ description }}</div>
+                                {% endfor %}
+                            </div>
+                            {% for system in question.systems %}
+                            <div class="beaqlejs-rating-container">
+                                <div class="beaqlejs-rating-label">{{ system.display_name or system.system_name }}</div>
+                                <div class="beaqlejs-slider-container">
+                                    <input type="range"
+                                           class="beaqlejs-slider"
+                                           id="slider_{{ metric_name }}_{{ system.system_id }}"
+                                           name="score_{{ metric_name }}_{{ system.system_id }}"
+                                           min="{{ metric_def.score_range[0] }}"
+                                           max="{{ metric_def.score_range[1] }}"
+                                           value="{% if previous_answers and system.system_id in previous_answers and metric_name in previous_answers[system.system_id] %}{{ previous_answers[system.system_id][metric_name] }}{% else %}3{% endif %}"
+                                           step="1"
+                                           required>
+                                </div>
+                                <div class="beaqlejs-slider-value" id="value_{{ metric_name }}_{{ system.system_id }}">
+                                    {% if previous_answers and system.system_id in previous_answers and metric_name in previous_answers[system.system_id] %}{{ previous_answers[system.system_id][metric_name] }}{% else %}3{% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="beaqlejs-navigation">
+            {% if can_go_back %}
+            <button type="button" class="beaqlejs-nav-btn" id="prevBtn">
+                {{ ui_text.previous }}
+            </button>
+            {% else %}
+            <div></div>
+            {% endif %}
+
+            <button type="submit" form="scoringForm" class="beaqlejs-nav-btn" id="submitBtn">
+                {% if is_last_question %}{{ ui_text.submit }}{% else %}{{ ui_text.next }}{% endif %}
+            </button>
+        </div>
+
+        {% if question.ui_mode != 'mecat_subject_pool' %}
+        <div class="beaqlejs-global-controls">
+            <h4 class="beaqlejs-controls-title">{{ ui_text.audio_controls_title }}</h4>
+            <div class="beaqlejs-controls-row">
+                <div class="beaqlejs-time-display" id="timeDisplay">00:00</div>
+                <div class="beaqlejs-seek-bar">
+                    <input type="range" class="beaqlejs-slider" id="seekBar" min="0" max="100" value="0">
+                </div>
+                <div class="beaqlejs-volume-control">
+                    <span class="beaqlejs-volume-label">{{ ui_text.volume }}</span>
+                    <input type="range" class="beaqlejs-volume-slider" id="volumeSlider" min="0" max="100" value="100">
+                </div>
+                <div class="beaqlejs-options">
+                    <label class="beaqlejs-checkbox">
+                        <input type="checkbox" id="loopCheckbox" checked>
+                        {{ ui_text.loop }}
+                    </label>
+                    <label class="beaqlejs-checkbox">
+                        <input type="checkbox" id="autoReturnCheckbox" checked>
+                        {{ ui_text.auto_return }}
+                    </label>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <div class="modal fade" id="loadingModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content">
+                <div class="modal-body text-center">
+                    <div class="beaqlejs-spinner"></div>
+                    <div class="mt-2">{{ ui_text.submitting }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade beaqlejs-modal" id="melModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="melModalTitle">{{ ui_text.spectrogram }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ ui_text.close }}"></button>
+                </div>
+                <div class="modal-body">
+                    <img id="melModalImage" src="" alt="{{ ui_text.spectrogram }}" class="img-fluid">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ ui_text.close }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/experiment.js') }}"></script>
+    <script>
+        const experimentName = '{{ experiment_name }}';
+        const questionStartTime = Date.now();
+        const currentQuestionIndex = {{ current_index - 1 }};
+        const canGoBack = {{ 'true' if can_go_back else 'false' }};
+        const isLastQuestion = {{ 'true' if is_last_question else 'false' }};
+        const uiText = {{ ui_text|tojson }};
+
+        function playAudio(audioId) {
+            stopAllAudio();
+            const audio = document.getElementById(audioId);
+            if (audio) {
+                audio.play();
+            }
+        }
+
+        function stopAllAudio() {
+            const audioElements = document.querySelectorAll('audio, video');
+            audioElements.forEach(element => {
+                element.pause();
+                element.currentTime = 0;
+            });
+        }
+
+        function setupLoopFunctionality() {
+            const loopCheckbox = document.getElementById('loopCheckbox');
+            const autoReturnCheckbox = document.getElementById('autoReturnCheckbox');
+            const audioElements = document.querySelectorAll('audio, video');
+
+            audioElements.forEach(element => {
+                element.addEventListener('ended', function() {
+                    if (loopCheckbox && loopCheckbox.checked) {
+                        this.currentTime = 0;
+                        this.play();
+                    } else if (autoReturnCheckbox && autoReturnCheckbox.checked) {
+                        this.currentTime = 0;
+                    }
+                });
+
+                element.loop = loopCheckbox ? loopCheckbox.checked : false;
+            });
+
+            if (loopCheckbox) {
+                loopCheckbox.addEventListener('change', function() {
+                    audioElements.forEach(element => {
+                        element.loop = this.checked;
+                    });
+                });
+            }
+        }
+
+        function openMelModal(imageSrc, title) {
+            const modal = new bootstrap.Modal(document.getElementById('melModal'));
+            document.getElementById('melModalImage').src = imageSrc;
+            document.getElementById('melModalTitle').textContent = title;
+            modal.show();
+        }
+
+        setupLoopFunctionality();
+    </script>
+</body>
+</html>

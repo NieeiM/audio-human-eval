@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Environment
+.env
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Experiment results (user data)
+experiments/*/results/in_progress/
+experiments/*/results/user_*.jsonl
+experiments/*/results/completed_users.log
+experiments/*/results/system_scores.json
+experiments/*/results/subject_assignments.json
+experiments/*/results/*_archived_*
+
+# Lock files
+*.lock
+
+# Cache
+app/static/cache/
+*.mel_cache/
+
+# Large data directories (add experiment-specific data dirs as needed)
+# mecat_en_human_evaluation/data/

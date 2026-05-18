@@ -1,0 +1,13 @@
+{
+  "MOS": {
+    "question_description": "Overall Quality - Please rate the overall quality of the audio sample.",
+    "score_range": [1, 5],
+    "score_examples": {
+      "1": "Very poor quality. Severe distortion, noise, or artifacts. Unpleasant to listen to.",
+      "2": "Poor quality. Noticeable issues affecting clarity and naturalness.",
+      "3": "Average quality. Acceptable but with some imperfections.",
+      "4": "Good quality. Clear and natural with only minor flaws.",
+      "5": "Excellent quality. Highly natural, indistinguishable from real recordings."
+    }
+  }
+}
